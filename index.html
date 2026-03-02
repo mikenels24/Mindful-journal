@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mindful" />
+  <meta name="theme-color" content="#0A0C14" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>Mindful Journal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0A0C14;
+      --surface: #111827;
+      --border: #1F2937;
+      --text: #E5E7EB;
+      --muted: #6B7280;
+      --accent: #9CA3AF;
+      --blue: #60A5FA;
+      --green: #34D399;
+      --amber: #F59E0B;
+      --purple: #A78BFA;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    #app {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    /* STATUS BAR SPACER */
+    .status-bar {
+      height: calc(var(--safe-top) + 8px);
+      background: var(--bg);
+      flex-shrink: 0;
+    }
+
+    /* HEADER */
+    header {
+      padding: 16px 24px 12px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    header .eyebrow {
+      font-size: 10px;
+      letter-spacing: 5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    header h1 {
+      font-size: 26px;
+      font-weight: 300;
+      letter-spacing: -0.5px;
+    }
+
+    /* NAV */
+    nav {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      flex-shrink: 0;
+      background: var(--bg);
+    }
+    nav button {
+      background: none; border: none; cursor: pointer;
+      padding: 12px 0; margin-right: 24px;
+      font-size: 10px; letter-spacing: 3px; text-transform: uppercase;
+      font-family: inherit;
+      color: var(--muted);
+      border-bottom: 1px solid transparent;
+      transition: color 0.2s;
+    }
+    nav button.active {
+      color: var(--text);
+      border-bottom-color: var(--text);
+    }
+
+    /* SCROLL BODY */
+    .body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 20px calc(var(--safe-bottom) + 20px);
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* CARDS */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .card.blue-accent { border-color: #1E3A5F; background: #0D1117; }
+
+    .label {
+      font-size: 9px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    /* STATS ROW */
+    .stats-row { display: flex; gap: 10px; margin-bottom: 14px; }
+    .stat-card {
+      flex: 1; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 10px; text-align: center;
+    }
+    .stat-value { font-size: 22px; font-weight: 300; }
+    .stat-label { font-size: 8px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-top: 3px; }
+
+    /* MOOD BUTTONS */
+    .mood-row { display: flex; gap: 6px; }
+    .mood-btn {
+      flex: 1; padding: 10px 4px; border-radius: 8px;
+      border: 1px solid var(--border); background: transparent;
+      cursor: pointer; transition: all 0.15s;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-family: inherit;
+    }
+    .mood-btn .emoji { font-size: 22px; }
+    .mood-btn .mlabel { font-size: 8px; letter-spacing: 1px; color: var(--muted); }
+    .mood-btn.selected .mlabel { color: inherit; }
+
+    /* INPUTS */
+    textarea, input[type=text] {
+      width: 100%; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 6px; padding: 12px; color: var(--text);
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 17px; line-height: 1.7; outline: none;
+      -webkit-appearance: none;
+    }
+    textarea { resize: none; min-height: 130px; }
+    input[type=text] { height: 42px; font-size: 15px; }
+    ::placeholder { color: #374151; }
+
+    /* BUTTONS */
+    .btn {
+      border: none; border-radius: 6px; cursor: pointer;
+      font-family: inherit; font-size: 10px; letter-spacing: 3px;
+      text-transform: uppercase; transition: opacity 0.2s; padding: 13px 20px;
+    }
+    .btn-primary { background: var(--text); color: var(--bg); }
+    .btn-secondary { background: none; border: 1px solid #374151; color: var(--accent); }
+    .btn:disabled { opacity: 0.4; }
+    .btn-row { display: flex; gap: 8px; }
+    .btn-row .btn { flex: 1; }
+
+    /* TYPE TOGGLE */
+    .type-toggle { display: flex; gap: 8px; margin-bottom: 16px; }
+    .type-btn {
+      flex: 1; padding: 11px; border-radius: 6px;
+      font-family: inherit; font-size: 13px; cursor: pointer;
+      transition: all 0.15s; border: 1px solid var(--border);
+      background: none; color: var(--muted);
+    }
+    .type-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+    /* HISTORY ENTRIES */
+    .entry-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 16px; margin-bottom: 12px;
+    }
+    .entry-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 8px;
+    }
+    .entry-type {
+      font-size: 9px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase;
+    }
+    .entry-date { font-size: 11px; color: #4B5563; }
+    .entry-prompt { font-size: 12px; color: var(--muted); font-style: italic; margin-bottom: 8px; }
+    .entry-text { font-size: 15px; color: #D1D5DB; line-height: 1.6; }
+    .entry-note { font-size: 13px; color: var(--accent); margin-top: 8px; font-style: italic; }
+
+    /* MOOD BAR CHART */
+    .mood-chart { display: flex; align-items: flex-end; gap: 6px; height: 56px; margin-top: 8px; }
+    .mood-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; height: 100%; justify-content: flex-end; }
+    .mood-bar { width: 100%; border-radius: 3px 3px 0 0; opacity: 0.8; }
+    .mood-bar-day { font-size: 8px; color: var(--muted); }
+
+    /* BREATHING OVERLAY */
+    #breathe-overlay {
+      position: fixed; inset: 0;
+      background: rgba(10,12,20,0.97);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      z-index: 200; font-family: inherit;
+    }
+    #breathe-overlay.hidden { display: none; }
+    .breathe-label {
+      font-size: 10px; letter-spacing: 5px; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 40px;
+    }
+    .breathe-circle {
+      width: 180px; height: 180px; border-radius: 50%;
+      border: 1.5px solid var(--blue);
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column;
+      box-shadow: 0 0 50px rgba(96,165,250,0.25);
+      margin-bottom: 40px;
+      transition: transform 4s ease-in-out, border-color 0.5s, box-shadow 0.5s;
+    }
+    .breathe-count { font-size: 44px; font-weight: 300; }
+    .breathe-phase { font-size: 12px; letter-spacing: 4px; text-transform: uppercase; margin-top: 4px; }
+    .breathe-skip {
+      background: none; border: none; color: var(--muted);
+      font-family: inherit; font-size: 10px; letter-spacing: 3px;
+      text-transform: uppercase; cursor: pointer; padding: 8px;
+    }
+    .breathe-continue {
+      background: none; border: 1px solid #374151; color: var(--accent);
+      font-family: inherit; font-size: 10px; letter-spacing: 3px;
+      text-transform: uppercase; cursor: pointer; padding: 12px 28px;
+      border-radius: 4px; margin-bottom: 12px;
+    }
+
+    /* AI reflection */
+    .ai-text { font-size: 16px; color: var(--blue); line-height: 1.7; font-style: italic; }
+
+    /* PROMPT HEADER */
+    .prompt-header {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+    }
+    .refresh-btn {
+      background: none; border: none; color: var(--muted); cursor: pointer;
+      font-family: inherit; font-size: 10px; letter-spacing: 2px;
+    }
+    .prompt-text {
+      font-size: 17px; color: #D1D5DB; font-style: italic; line-height: 1.6;
+      margin-bottom: 12px;
+    }
+
+    .saved-badge {
+      font-size: 10px; color: var(--green); letter-spacing: 3px;
+      text-align: center; padding: 8px; text-transform: uppercase;
+    }
+
+    .empty-state {
+      text-align: center; padding: 48px 24px;
+    }
+    .empty-icon { font-size: 36px; margin-bottom: 12px; }
+    .empty-text { color: var(--muted); font-size: 17px; font-style: italic; }
+
+    .history-header {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;
+    }
+    .clear-btn {
+      background: none; border: none; color: var(--muted); cursor: pointer;
+      font-family: inherit; font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+    }
+
+    /* Home breathe card */
+    .breathe-card {
+      background: #0D1117; border: 1px solid #1E3A5F; border-radius: 10px;
+      padding: 18px; margin-bottom: 14px; cursor: pointer;
+      display: flex; align-items: center; gap: 16px;
+      transition: border-color 0.2s;
+    }
+    .breathe-card:active { border-color: var(--blue); }
+    .breathe-card-icon { font-size: 30px; }
+    .breathe-card-title { font-size: 16px; color: var(--blue); margin-bottom: 3px; }
+    .breathe-card-sub { font-size: 13px; color: var(--muted); }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="status-bar"></div>
+  <header>
+    <div class="eyebrow">Daily Practice</div>
+    <h1>Mindful Journal</h1>
+  </header>
+  <nav>
+    <button class="active" data-view="home">Home</button>
+    <button data-view="journal">Journal</button>
+    <button data-view="history">History</button>
+  </nav>
+  <div class="body" id="body-content"></div>
+</div>
+
+<!-- Breathe Overlay -->
+<div id="breathe-overlay" class="hidden">
+  <div class="breathe-label" id="breathe-label-top">Box Breathing · Cycle 1</div>
+  <div class="breathe-circle" id="breathe-circle">
+    <div class="breathe-count" id="breathe-count">4</div>
+    <div class="breathe-phase" id="breathe-phase">Inhale</div>
+  </div>
+  <button class="breathe-continue hidden" id="breathe-continue">Begin Journaling →</button>
+  <button class="breathe-skip" id="breathe-skip">Skip</button>
+</div>
+
+<script>
+const MOODS = [
+  { emoji: "😔", label: "Low", value: 1, color: "#6B7280" },
+  { emoji: "😕", label: "Meh", value: 2, color: "#9CA3AF" },
+  { emoji: "😐", label: "Okay", value: 3, color: "#F59E0B" },
+  { emoji: "🙂", label: "Good", value: 4, color: "#10B981" },
+  { emoji: "😄", label: "Great", value: 5, color: "#3B82F6" },
+];
+
+const MORNING_PROMPTS = [
+  "What would make today feel meaningful?",
+  "What are you grateful for this morning?",
+  "What's one small win you're hoping for today?",
+  "How are you feeling as you start this day?",
+  "What intention do you want to set for today?",
+];
+
+const EVENING_PROMPTS = [
+  "What was the best moment of your day?",
+  "What challenged you today, and how did you handle it?",
+  "What are you proud of from today?",
+  "What did you learn or notice about yourself today?",
+  "What would you do differently tomorrow?",
+];
+
+// State
+let state = {
+  view: "home",
+  journalType: "morning",
+  selectedMood: null,
+  moodNote: "",
+  journalText: "",
+  promptIndex: 0,
+  aiReflection: "",
+  loadingAI: false,
+  saved: false,
+  entries: [],
+};
+
+// Load entries
+try { state.entries = JSON.parse(localStorage.getItem("mindful_entries") || "[]"); } catch {}
+
+// Breathe state
+let breathePhase = 0;
+let breatheCount = 4;
+let breatheCycles = 0;
+let breatheInterval = null;
+let breatheTarget = null; // 'journal' or null
+const BREATHE_PHASES = ["Inhale", "Hold", "Exhale", "Hold"];
+const BREATHE_DURATIONS = [4, 4, 4, 4];
+const BREATHE_COLORS = ["#60A5FA", "#A78BFA", "#34D399", "#A78BFA"];
+
+function startBreathe(afterTarget) {
+  breathePhase = 0; breatheCount = 4; breatheCycles = 0; breatheTarget = afterTarget;
+  document.getElementById("breathe-overlay").classList.remove("hidden");
+  document.getElementById("breathe-continue").classList.add("hidden");
+  updateBreatheUI();
+  clearInterval(breatheInterval);
+  breatheInterval = setInterval(tickBreathe, 1000);
+}
+
+function tickBreathe() {
+  breatheCount--;
+  if (breatheCount <= 0) {
+    breathePhase = (breathePhase + 1) % 4;
+    if (breathePhase === 0) {
+      breatheCycles++;
+      document.getElementById("breathe-label-top").textContent = `Box Breathing · Cycle ${breatheCycles + 1}`;
+    }
+    breatheCount = BREATHE_DURATIONS[breathePhase];
+    if (breatheCycles >= 3) {
+      document.getElementById("breathe-continue").classList.remove("hidden");
+    }
+  }
+  updateBreatheUI();
+}
+
+function updateBreatheUI() {
+  const color = BREATHE_COLORS[breathePhase];
+  const circle = document.getElementById("breathe-circle");
+  circle.style.borderColor = color;
+  circle.style.boxShadow = `0 0 50px ${color}40`;
+  const scale = breathePhase === 0 ? 1.25 : breathePhase === 2 ? 0.78 : 1;
+  circle.style.transform = `scale(${scale})`;
+  circle.style.transition = `transform ${BREATHE_DURATIONS[breathePhase]}s ease-in-out, border-color 0.5s, box-shadow 0.5s`;
+  document.getElementById("breathe-count").style.color = color;
+  document.getElementById("breathe-count").textContent = breatheCount;
+  document.getElementById("breathe-phase").style.color = color;
+  document.getElementById("breathe-phase").textContent = BREATHE_PHASES[breathePhase];
+}
+
+function stopBreathe() {
+  clearInterval(breatheInterval);
+  document.getElementById("breathe-overlay").classList.add("hidden");
+  if (breatheTarget === "journal") {
+    state.view = "journal";
+    render();
+  }
+}
+
+document.getElementById("breathe-skip").onclick = stopBreathe;
+document.getElementById("breathe-continue").onclick = stopBreathe;
+
+// Save entries
+function saveEntries() {
+  try { localStorage.setItem("mindful_entries", JSON.stringify(state.entries)); } catch {}
+}
+
+function saveEntry() {
+  if (!state.selectedMood && !state.journalText) return;
+  const prompts = state.journalType === "morning" ? MORNING_PROMPTS : EVENING_PROMPTS;
+  const entry = {
+    id: Date.now(),
+    date: new Date().toISOString(),
+    type: state.journalType,
+    mood: state.selectedMood,
+    moodNote: state.moodNote,
+    journal: state.journalText,
+    prompt: prompts[state.promptIndex],
+  };
+  state.entries.push(entry);
+  saveEntries();
+  state.saved = true;
+  state.journalText = "";
+  state.moodNote = "";
+  state.selectedMood = null;
+  state.aiReflection = "";
+  render();
+  setTimeout(() => { state.saved = false; render(); }, 3000);
+}
+
+async function getAIReflection() {
+  if (!state.journalText || state.journalText.length < 20) return;
+  state.loadingAI = true; state.aiReflection = ""; render();
+  try {
+    const moodLabel = MOODS.find(m => m.value === state.selectedMood)?.label || "not specified";
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        system: "You are a warm, insightful mindfulness and journaling coach. When someone shares a journal entry, offer a brief, thoughtful reflection (2-3 sentences) that acknowledges what they shared, offers a gentle insight or reframe, and ends with one open question to deepen self-awareness. Be warm but not saccharine. Avoid generic affirmations.",
+        messages: [{ role: "user", content: `My journal entry: "${state.journalText}"\n\nMy mood today: ${moodLabel}` }]
+      })
+    });
+    const data = await res.json();
+    state.aiReflection = data.content?.map(b => b.text || "").join("") || "Couldn't load reflection.";
+  } catch { state.aiReflection = "Couldn't connect. Please try again."; }
+  state.loadingAI = false; render();
+}
+
+function getStreak() {
+  let s = 0;
+  const today = new Date();
+  for (let i = 0; i < 60; i++) {
+    const d = new Date(today); d.setDate(d.getDate() - i);
+    const has = state.entries.some(e => new Date(e.date).toDateString() === d.toDateString());
+    if (has) s++;
+    else if (i > 0) break;
+  }
+  return s;
+}
+
+function getAvgMood() {
+  const recent = state.entries.slice(-7).filter(e => e.mood);
+  if (!recent.length) return null;
+  return (recent.reduce((a, e) => a + e.mood, 0) / recent.length).toFixed(1);
+}
+
+function getTodayEntries() {
+  return state.entries.filter(e => new Date(e.date).toDateString() === new Date().toDateString());
+}
+
+// Render
+function render() {
+  const body = document.getElementById("body-content");
+  // Update nav
+  document.querySelectorAll("nav button").forEach(b => {
+    b.classList.toggle("active", b.dataset.view === state.view);
+  });
+
+  if (state.view === "home") body.innerHTML = renderHome();
+  else if (state.view === "journal") body.innerHTML = renderJournal();
+  else if (state.view === "history") body.innerHTML = renderHistory();
+
+  attachListeners();
+}
+
+function renderHome() {
+  const streak = getStreak();
+  const avgMood = getAvgMood();
+  const todayEntries = getTodayEntries();
+  const last7 = state.entries.slice(-7);
+
+  const moodBars = last7.map(e => {
+    const mood = MOODS.find(m => m.value === e.mood);
+    const h = Math.round((e.mood / 5) * 44);
+    const day = new Date(e.date).toLocaleDateString("en-US", { weekday: "narrow" });
+    return `<div class="mood-bar-wrap">
+      <div class="mood-bar" style="height:${h}px;background:${mood?.color || '#374151'}"></div>
+      <div class="mood-bar-day">${day}</div>
+    </div>`;
+  }).join("");
+
+  return `
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-value" style="color:#F59E0B">${streak || "—"}</div><div class="stat-label">Day Streak</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:#34D399">${avgMood ? avgMood + "/5" : "—"}</div><div class="stat-label">7-Day Mood</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:#60A5FA">${state.entries.length || "—"}</div><div class="stat-label">Entries</div></div>
+    </div>
+
+    <div class="card">
+      <span class="label">Today · ${new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</span>
+      ${todayEntries.length === 0
+        ? `<div style="color:#9CA3AF;font-size:16px;font-style:italic;margin-bottom:14px">No entries yet today. How are you feeling?</div>`
+        : `<div style="color:#6B7280;font-size:14px;margin-bottom:14px">✓ ${todayEntries.length} ${todayEntries.length === 1 ? "entry" : "entries"} today</div>`
+      }
+      <div class="btn-row">
+        <button class="btn btn-primary" id="start-morning">🌅 Morning</button>
+        <button class="btn btn-secondary" id="start-evening">🌙 Evening</button>
+      </div>
+    </div>
+
+    <div class="breathe-card" id="breathe-card">
+      <div class="breathe-card-icon">🫁</div>
+      <div>
+        <div class="breathe-card-title">Box Breathing</div>
+        <div class="breathe-card-sub">2 minutes · Ground yourself before writing</div>
+      </div>
+    </div>
+
+    ${last7.length > 0 ? `
+    <div class="card">
+      <span class="label">Mood · Last 7 Days</span>
+      <div class="mood-chart">${moodBars}</div>
+    </div>` : ""}
+  `;
+}
+
+function renderJournal() {
+  const prompts = state.journalType === "morning" ? MORNING_PROMPTS : EVENING_PROMPTS;
+  const currentPrompt = prompts[state.promptIndex];
+  const moodBtns = MOODS.map(m => `
+    <button class="mood-btn ${state.selectedMood === m.value ? "selected" : ""}"
+      data-mood="${m.value}"
+      style="${state.selectedMood === m.value ? `border-color:${m.color};background:${m.color}18;` : ""}">
+      <span class="emoji">${m.emoji}</span>
+      <span class="mlabel" style="${state.selectedMood === m.value ? `color:${m.color}` : ""}">${m.label}</span>
+    </button>`).join("");
+
+  return `
+    <div class="type-toggle">
+      <button class="type-btn ${state.journalType === "morning" ? "active" : ""}" data-type="morning">🌅 Morning</button>
+      <button class="type-btn ${state.journalType === "evening" ? "active" : ""}" data-type="evening">🌙 Evening</button>
+    </div>
+
+    <div class="card">
+      <span class="label">How are you feeling?</span>
+      <div class="mood-row" style="margin-bottom:12px">${moodBtns}</div>
+      <input type="text" id="mood-note" placeholder="Add a note about your mood... (optional)" value="${escHtml(state.moodNote)}" />
+    </div>
+
+    <div class="card">
+      <div class="prompt-header">
+        <span class="label" style="margin-bottom:0">Today's Prompt</span>
+        <button class="refresh-btn" id="refresh-prompt">↻ NEW</button>
+      </div>
+      <div class="prompt-text">"${escHtml(currentPrompt)}"</div>
+      <textarea id="journal-text" placeholder="Write freely...">${escHtml(state.journalText)}</textarea>
+    </div>
+
+    ${state.journalText.length > 20 ? `
+    <div class="card blue-accent">
+      <span class="label">AI Reflection</span>
+      ${state.aiReflection
+        ? `<div class="ai-text">${escHtml(state.aiReflection)}</div>`
+        : `<button class="btn btn-secondary" id="get-reflection" ${state.loadingAI ? "disabled" : ""}>
+            ${state.loadingAI ? "Reflecting..." : "✦ Get AI Reflection"}
+           </button>`
+      }
+    </div>` : ""}
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="save-entry" ${(!state.selectedMood && !state.journalText) ? "disabled" : ""}>
+        ${state.saved ? "✓ Saved" : "Save Entry"}
+      </button>
+      ${state.aiReflection ? `<button class="btn btn-secondary" id="clear-reflection">Clear</button>` : ""}
+    </div>
+    ${state.saved ? `<div class="saved-badge">✓ Entry saved</div>` : ""}
+  `;
+}
+
+function renderHistory() {
+  if (state.entries.length === 0) {
+    return `<div class="empty-state"><div class="empty-icon">📖</div><div class="empty-text">Your journal is empty.<br>Start your first entry.</div></div>`;
+  }
+  const entryHTML = [...state.entries].reverse().map(e => {
+    const mood = MOODS.find(m => m.value === e.mood);
+    return `<div class="entry-card">
+      <div class="entry-meta">
+        <div style="display:flex;gap:8px;align-items:center">
+          ${mood ? `<span style="font-size:18px">${mood.emoji}</span>` : ""}
+          <span class="entry-type">${e.type}</span>
+        </div>
+        <span class="entry-date">${new Date(e.date).toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
+      </div>
+      ${e.prompt ? `<div class="entry-prompt">"${escHtml(e.prompt)}"</div>` : ""}
+      ${e.journal ? `<div class="entry-text">${escHtml(e.journal)}</div>` : ""}
+      ${e.moodNote ? `<div class="entry-note">— ${escHtml(e.moodNote)}</div>` : ""}
+    </div>`;
+  }).join("");
+
+  return `
+    <div class="history-header">
+      <span class="label" style="margin-bottom:0">${state.entries.length} Total Entries</span>
+      <button class="clear-btn" id="clear-all">Clear All</button>
+    </div>
+    ${entryHTML}
+  `;
+}
+
+function escHtml(s) {
+  if (!s) return "";
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function attachListeners() {
+  // Nav
+  document.querySelectorAll("nav button").forEach(b => {
+    b.onclick = () => { state.view = b.dataset.view; render(); };
+  });
+
+  // Home
+  const sm = document.getElementById("start-morning");
+  const se = document.getElementById("start-evening");
+  const bc = document.getElementById("breathe-card");
+  if (sm) sm.onclick = () => { state.journalType = "morning"; startBreathe("journal"); };
+  if (se) se.onclick = () => { state.journalType = "evening"; state.view = "journal"; render(); };
+  if (bc) bc.onclick = () => startBreathe(null);
+
+  // Journal
+  document.querySelectorAll(".mood-btn").forEach(b => {
+    b.onclick = () => { state.selectedMood = parseInt(b.dataset.mood); render(); };
+  });
+  document.querySelectorAll(".type-btn").forEach(b => {
+    b.onclick = () => { state.journalType = b.dataset.type; render(); };
+  });
+  const moodNote = document.getElementById("mood-note");
+  if (moodNote) moodNote.oninput = e => { state.moodNote = e.target.value; };
+  const jt = document.getElementById("journal-text");
+  if (jt) {
+    jt.oninput = e => { state.journalText = e.target.value; render(); jt.focus(); };
+    // Keep cursor at end
+    jt.value = state.journalText;
+    jt.setSelectionRange(jt.value.length, jt.value.length);
+  }
+  const rp = document.getElementById("refresh-prompt");
+  if (rp) rp.onclick = () => { state.promptIndex = (state.promptIndex + 1) % 5; render(); };
+  const gr = document.getElementById("get-reflection");
+  if (gr) gr.onclick = getAIReflection;
+  const cr = document.getElementById("clear-reflection");
+  if (cr) cr.onclick = () => { state.aiReflection = ""; render(); };
+  const sv = document.getElementById("save-entry");
+  if (sv) sv.onclick = saveEntry;
+
+  // History
+  const ca = document.getElementById("clear-all");
+  if (ca) ca.onclick = () => {
+    if (confirm("Clear all journal entries? This cannot be undone.")) {
+      state.entries = []; saveEntries(); render();
+    }
+  };
+}
+
+// Initial render
+render();
+
+// Register service worker
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
